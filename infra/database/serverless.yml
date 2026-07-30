@@ -1,0 +1,87 @@
+service: fintrack-database
+
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  region: ${opt:region, 'us-east-1'}
+  stage: ${opt:stage, 'dev'}
+
+# No functions here — pure RDS infra, deployed inside the VPC from
+# `infra/network` (imported via Fn::ImportValue). Nothing connects to this
+# instance yet: the RDS client (Prisma vs a lightweight query builder) is a
+# Phase 1 decision, out of scope for this issue.
+
+resources:
+  Resources:
+    DbSubnetGroup:
+      Type: AWS::RDS::DBSubnetGroup
+      Properties:
+        DBSubnetGroupDescription: Private subnets for the fintrack RDS instance
+        SubnetIds:
+          - !ImportValue fintrack-network-${self:provider.stage}-PrivateSubnetAId
+          - !ImportValue fintrack-network-${self:provider.stage}-PrivateSubnetBId
+        Tags:
+          - Key: Name
+            Value: ${self:service}-${self:provider.stage}-subnet-group
+
+    DbSecurityGroup:
+      Type: AWS::EC2::SecurityGroup
+      Properties:
+        GroupDescription: Allows inbound Postgres traffic from Lambda functions in the VPC
+        VpcId: !ImportValue fintrack-network-${self:provider.stage}-VpcId
+        SecurityGroupIngress:
+          - IpProtocol: tcp
+            FromPort: 5432
+            ToPort: 5432
+            SourceSecurityGroupId: !ImportValue fintrack-network-${self:provider.stage}-LambdaSecurityGroupId
+        Tags:
+          - Key: Name
+            Value: ${self:service}-${self:provider.stage}-db-sg
+
+    # RDS-managed master password: AWS generates and stores it in Secrets
+    # Manager on creation — it's never in this template, git, or a deploy
+    # log. Services read it later via secretsmanager:GetSecretValue.
+    Database:
+      Type: AWS::RDS::DBInstance
+      DeletionPolicy: Delete
+      Properties:
+        DBInstanceIdentifier: ${self:service}-${self:provider.stage}
+        Engine: postgres
+        EngineVersion: "16"
+        DBInstanceClass: db.t4g.micro
+        AllocatedStorage: "20"
+        StorageType: gp2
+        DBName: fintrack
+        MasterUsername: fintrack_admin
+        ManageMasterUserPassword: true
+        MultiAZ: false
+        PubliclyAccessible: false
+        DBSubnetGroupName: !Ref DbSubnetGroup
+        VPCSecurityGroups:
+          - !GetAtt DbSecurityGroup.GroupId
+        BackupRetentionPeriod: 1
+        AutoMinorVersionUpgrade: true
+        DeletionProtection: false
+        CopyTagsToSnapshot: true
+        Tags:
+          - Key: Name
+            Value: ${self:service}-${self:provider.stage}
+
+  Outputs:
+    DbInstanceEndpointAddress:
+      Value: !GetAtt Database.Endpoint.Address
+      Export:
+        Name: ${self:service}-${self:provider.stage}-EndpointAddress
+    DbInstanceEndpointPort:
+      Value: !GetAtt Database.Endpoint.Port
+      Export:
+        Name: ${self:service}-${self:provider.stage}-EndpointPort
+    DbName:
+      Value: fintrack
+      Export:
+        Name: ${self:service}-${self:provider.stage}-DbName
+    DbMasterUserSecretArn:
+      Value: !GetAtt Database.MasterUserSecret.SecretArn
+      Export:
+        Name: ${self:service}-${self:provider.stage}-MasterUserSecretArn
