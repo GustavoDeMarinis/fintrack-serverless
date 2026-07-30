@@ -7,8 +7,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "typecheck": "pnpm -r --if-present exec tsc --noEmit",
-    "test": "pnpm -r --if-present test"
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm -r --if-present run test"
   },
   "devDependencies": {
     "@swc/core": "^1.7.26",
