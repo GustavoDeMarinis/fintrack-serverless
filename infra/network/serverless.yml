@@ -1,0 +1,99 @@
+service: fintrack-network
+
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  region: ${opt:region, 'us-east-1'}
+  stage: ${opt:stage, 'dev'}
+
+# No functions here — this stack is pure shared infra (VPC, private subnets,
+# a security group) that `database` and later service stacks import via
+# Fn::ImportValue. No NAT/Internet Gateway: nothing in this issue runs inside
+# the VPC yet, and a NAT Gateway isn't free-tier (~$0.045/hr + data
+# processing). Revisit if/when a Lambda needs RDS *and* internet access at
+# the same time.
+
+resources:
+  Resources:
+    Vpc:
+      Type: AWS::EC2::VPC
+      Properties:
+        CidrBlock: 10.0.0.0/16
+        EnableDnsSupport: true
+        EnableDnsHostnames: true
+        Tags:
+          - Key: Name
+            Value: ${self:service}-${self:provider.stage}-vpc
+
+    PrivateSubnetA:
+      Type: AWS::EC2::Subnet
+      Properties:
+        VpcId: !Ref Vpc
+        CidrBlock: 10.0.1.0/24
+        AvailabilityZone: !Select [0, !GetAZs ""]
+        Tags:
+          - Key: Name
+            Value: ${self:service}-${self:provider.stage}-private-a
+
+    PrivateSubnetB:
+      Type: AWS::EC2::Subnet
+      Properties:
+        VpcId: !Ref Vpc
+        CidrBlock: 10.0.2.0/24
+        AvailabilityZone: !Select [1, !GetAZs ""]
+        Tags:
+          - Key: Name
+            Value: ${self:service}-${self:provider.stage}-private-b
+
+    # Local-only route table — no route to 0.0.0.0/0, so these subnets have
+    # no path to the internet (by design, see note above).
+    PrivateRouteTable:
+      Type: AWS::EC2::RouteTable
+      Properties:
+        VpcId: !Ref Vpc
+        Tags:
+          - Key: Name
+            Value: ${self:service}-${self:provider.stage}-private-rt
+
+    PrivateSubnetARouteTableAssociation:
+      Type: AWS::EC2::SubnetRouteTableAssociation
+      Properties:
+        SubnetId: !Ref PrivateSubnetA
+        RouteTableId: !Ref PrivateRouteTable
+
+    PrivateSubnetBRouteTableAssociation:
+      Type: AWS::EC2::SubnetRouteTableAssociation
+      Properties:
+        SubnetId: !Ref PrivateSubnetB
+        RouteTableId: !Ref PrivateRouteTable
+
+    # Attached to Lambda functions that need to reach RDS (Phase 2+). No
+    # ingress rules of its own; the database stack's security group will
+    # allow inbound Postgres traffic *from* this group.
+    LambdaSecurityGroup:
+      Type: AWS::EC2::SecurityGroup
+      Properties:
+        GroupDescription: Security group for Lambda functions reaching RDS inside the VPC
+        VpcId: !Ref Vpc
+        Tags:
+          - Key: Name
+            Value: ${self:service}-${self:provider.stage}-lambda-sg
+
+  Outputs:
+    VpcId:
+      Value: !Ref Vpc
+      Export:
+        Name: ${self:service}-${self:provider.stage}-VpcId
+    PrivateSubnetAId:
+      Value: !Ref PrivateSubnetA
+      Export:
+        Name: ${self:service}-${self:provider.stage}-PrivateSubnetAId
+    PrivateSubnetBId:
+      Value: !Ref PrivateSubnetB
+      Export:
+        Name: ${self:service}-${self:provider.stage}-PrivateSubnetBId
+    LambdaSecurityGroupId:
+      Value: !Ref LambdaSecurityGroup
+      Export:
+        Name: ${self:service}-${self:provider.stage}-LambdaSecurityGroupId

@@ -61,7 +61,7 @@ None — this is the first issue.
 
 - [x] **Repo & Workspace Scaffold** — root `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `.gitignore`, `.nvmrc` (Node 20), `README.md` skeleton.
 - [x] **Shared Package** — `services/shared` (`@fintrack/shared`): logger, error/result helpers. `aws-clients.ts` deliberately deferred — no Lambda in this issue calls an AWS SDK v3 client yet (Cognito auth is handled by the API Gateway authorizer, not code); will be added in the first section that needs a real client.
-- [ ] **Network Infra** — `infra/network/serverless.yml`: VPC, private subnets, security group.
+- [x] **Network Infra** — `infra/network/serverless.yml`: VPC, private subnets, security group.
 - [ ] **Cognito Infra** — `infra/cognito/serverless.yml`: User Pool + App Client, exported outputs.
 - [ ] **Database Infra** — `infra/database/serverless.yml`: RDS Postgres free-tier instance in the Phase 0 VPC.
 - [ ] **Accounts Service Stub** — `services/accounts`: `serverless.yml` with a `hello` Lambda wired to a Cognito authorizer (via imported User Pool ARN), handler, and a test for the stub handler.
