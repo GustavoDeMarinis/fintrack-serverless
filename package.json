@@ -1,0 +1,21 @@
+{
+  "name": "fintrack-serverless",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@11.5.2",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present exec tsc --noEmit",
+    "test": "pnpm -r --if-present test"
+  },
+  "devDependencies": {
+    "@swc/core": "^1.7.26",
+    "@swc/jest": "^0.2.36",
+    "@types/jest": "^29.5.13",
+    "@types/node": "^20.16.10",
+    "jest": "^29.7.0",
+    "typescript": "^5.6.2"
+  }
+}

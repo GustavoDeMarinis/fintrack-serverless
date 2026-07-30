@@ -59,7 +59,7 @@ None — this is the first issue.
 
 ## Implementation Checklist
 
-- [ ] **Repo & Workspace Scaffold** — root `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `.gitignore`, `.nvmrc` (Node 20), `README.md` skeleton.
+- [x] **Repo & Workspace Scaffold** — root `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `.gitignore`, `.nvmrc` (Node 20), `README.md` skeleton.
 - [ ] **Shared Package** — `services/shared` (`@fintrack/shared`): logger, error/result helpers, AWS SDK v3 client wrappers.
 - [ ] **Network Infra** — `infra/network/serverless.yml`: VPC, private subnets, security group.
 - [ ] **Cognito Infra** — `infra/cognito/serverless.yml`: User Pool + App Client, exported outputs.
