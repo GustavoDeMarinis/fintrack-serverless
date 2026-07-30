@@ -1,7 +1,9 @@
 packages:
   - "services/*"
 allowBuilds:
+  '@parcel/watcher': true
   '@swc/core': true
   aws-sdk: true
   es5-ext: true
+  esbuild: true
   serverless: true

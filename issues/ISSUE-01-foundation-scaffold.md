@@ -64,6 +64,6 @@ None — this is the first issue.
 - [x] **Network Infra** — `infra/network/serverless.yml`: VPC, private subnets, security group.
 - [x] **Cognito Infra** — `infra/cognito/serverless.yml`: User Pool + App Client, exported outputs.
 - [x] **Database Infra** — `infra/database/serverless.yml`: RDS Postgres free-tier instance in the Phase 0 VPC.
-- [ ] **Accounts Service Stub** — `services/accounts`: `serverless.yml` with a `hello` Lambda wired to a Cognito authorizer (via imported User Pool ARN), handler, and a test for the stub handler.
+- [x] **Accounts Service Stub** — `services/accounts`: `serverless.yml` with a `hello` Lambda wired to a Cognito authorizer (imported User Pool ID + App Client ID — HTTP API JWT authorizers use issuer/audience, not the User Pool ARN), handler, and a test for the stub handler.
 - [ ] **Teardown Script** — `scripts/aws-teardown.sh`: removes stacks in reverse dependency order.
 - [ ] **README** — architecture overview, prerequisites (AWS account/IAM user, `aws configure`, billing alarm), and setup/deploy instructions.
