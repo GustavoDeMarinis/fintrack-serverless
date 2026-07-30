@@ -66,4 +66,4 @@ None — this is the first issue.
 - [x] **Database Infra** — `infra/database/serverless.yml`: RDS Postgres free-tier instance in the Phase 0 VPC.
 - [x] **Accounts Service Stub** — `services/accounts`: `serverless.yml` with a `hello` Lambda wired to a Cognito authorizer (imported User Pool ID + App Client ID — HTTP API JWT authorizers use issuer/audience, not the User Pool ARN), handler, and a test for the stub handler.
 - [x] **Teardown Script** — `scripts/aws-teardown.sh`: removes stacks in reverse dependency order.
-- [ ] **README** — architecture overview, prerequisites (AWS account/IAM user, `aws configure`, billing alarm), and setup/deploy instructions.
+- [x] **README** — architecture overview, prerequisites (AWS account/IAM user, `aws configure`, billing alarm), and setup/deploy instructions.
