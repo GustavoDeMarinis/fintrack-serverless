@@ -11,6 +11,21 @@ provider:
 # `infra/network` (imported via Fn::ImportValue). Nothing connects to this
 # instance yet: the RDS client (Prisma vs a lightweight query builder) is a
 # Phase 1 decision, out of scope for this issue.
+#
+# Master password: SSM Parameter Store (SecureString), not Secrets Manager —
+# Secrets Manager has no free tier (~$0.40/mo per secret regardless of
+# usage); SSM standard parameters are free. Create the parameter yourself
+# before the first deploy (see README), with your own password — this
+# template never generates or sees it:
+#   aws ssm put-parameter --name /fintrack/<stage>/db-master-password \
+#     --type SecureString --value '<your-password>'
+#
+# Uses the CloudFormation dynamic reference {{resolve:ssm-secure:...}}
+# rather than serverless's own ${ssm:...} variable — the framework's
+# ${ssm:...} resolves locally at package time, so the plaintext password
+# would end up written into the generated CFN template on disk.
+# {{resolve:...}} is left untouched by the framework and resolved by
+# CloudFormation itself, server-side, only at deploy time.
 
 resources:
   Resources:
@@ -39,9 +54,6 @@ resources:
           - Key: Name
             Value: ${self:service}-${self:provider.stage}-db-sg
 
-    # RDS-managed master password: AWS generates and stores it in Secrets
-    # Manager on creation — it's never in this template, git, or a deploy
-    # log. Services read it later via secretsmanager:GetSecretValue.
     Database:
       Type: AWS::RDS::DBInstance
       DeletionPolicy: Delete
@@ -54,7 +66,7 @@ resources:
         StorageType: gp2
         DBName: fintrack
         MasterUsername: fintrack_admin
-        ManageMasterUserPassword: true
+        MasterUserPassword: "{{resolve:ssm-secure:/fintrack/${self:provider.stage}/db-master-password:1}}"
         MultiAZ: false
         PubliclyAccessible: false
         DBSubnetGroupName: !Ref DbSubnetGroup
@@ -81,7 +93,3 @@ resources:
       Value: fintrack
       Export:
         Name: ${self:service}-${self:provider.stage}-DbName
-    DbMasterUserSecretArn:
-      Value: !GetAtt Database.MasterUserSecret.SecretArn
-      Export:
-        Name: ${self:service}-${self:provider.stage}-MasterUserSecretArn

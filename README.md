@@ -25,8 +25,17 @@ Currently deployable:
 ## Prerequisites
 
 - **Node 20** (see `.nvmrc` — `nvm use`) and **pnpm** (`packageManager` field in `package.json` pins the version; `corepack enable` will pick it up automatically).
-- **An AWS account** with an IAM user/role that has permission to create the resources above (VPC, Cognito, RDS, Lambda, API Gateway, IAM roles, Secrets Manager) and credentials configured locally via `aws configure`.
-- **A billing alarm before you deploy anything.** These are real, billable resources on a real AWS account (no LocalStack). The stacks here are designed to stay within the free tier (`db.t4g.micro`, no NAT Gateway, etc.), but set up an [AWS Budget](https://console.aws.amazon.com/billing/home#/budgets) or a CloudWatch billing alarm regardless — it costs nothing and catches mistakes.
+- **An AWS account** with an IAM user/role that has permission to create the resources above (VPC, Cognito, RDS, Lambda, API Gateway, IAM roles, SSM) and credentials configured locally via `aws configure`.
+- **A billing alarm before you deploy anything.** These are real, billable resources on a real AWS account (no LocalStack). See **Costs** below before your first deploy.
+
+## Costs
+
+Designed to stay at $0 for light personal testing, but read this before deploying:
+
+- **Free, no caveats:** VPC/subnets/security groups, IAM, Lambda (1M requests + 400,000 GB-s/month, always free), CloudWatch Logs (5GB, always free), Cognito (10,000 MAUs, always free), API Gateway (1M requests/month), SSM Parameter Store (standard parameters). No NAT Gateway is deployed (the usual ~$32+/mo culprit in a VPC setup).
+- **RDS (`db.t4g.micro`, 20GB) is free tier *for your account's first 12 months only***, not forever. If your AWS account is older than that (or you're not sure), check **Billing → Free Tier** in the console before deploying `infra/database` — outside the window it runs ~$12-15/mo for as long as the stack stays up.
+- **Don't leave `database` deployed when you're not actively testing.** It's the one stack with a real ongoing cost outside the free-tier window; tear it down (`./scripts/aws-teardown.sh`) between sessions if you want to be safe.
+- The RDS master password is read from an **SSM SecureString parameter**, not AWS Secrets Manager — Secrets Manager charges ~$0.40/mo per secret with no free tier at all, regardless of usage; SSM standard parameters are free. You create this parameter yourself (see **Deploy** below); this repo's code never generates or sees the password.
 
 ## Setup
 
@@ -39,9 +48,14 @@ pnpm test         # jest across every workspace package
 
 ## Deploy
 
-Deploys are **manual** — nothing here runs `sls deploy` for you. Stacks must go up in dependency order, since each service imports outputs from the shared infra stacks:
+Deploys are **manual** — nothing here runs `sls deploy` for you. Stacks must go up in dependency order, since each service imports outputs from the shared infra stacks. Before deploying `infra/database`, create its master password as an SSM SecureString (see **Costs** above for why it's SSM and not Secrets Manager):
 
 ```bash
+aws ssm put-parameter \
+  --name /fintrack/dev/db-master-password \
+  --type SecureString \
+  --value '<pick-your-own-password>'
+
 cd infra/network      && pnpm exec serverless deploy --stage dev
 cd infra/cognito      && pnpm exec serverless deploy --stage dev
 cd infra/database     && pnpm exec serverless deploy --stage dev
